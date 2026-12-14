@@ -16,11 +16,13 @@ jobs:
             echo "Joining ${#PARTS[@]} parts: ${PARTS[*]}"
             cat "${PARTS[@]}" > _joined.zip
           else
-            ZIPS=(./*.zip)
+            ZIPS=()
+            for z in ./*.zip; do case "$z" in ./update*) ;; ./_joined.zip) ;; *) ZIPS+=("$z");; esac; done
             if [ ${#ZIPS[@]} -eq 0 ]; then echo "No ZIP or ZIP parts found in repository root"; exit 1; fi
             cp "${ZIPS[0]}" _joined.zip
           fi
           rm -rf _proj && mkdir _proj && unzip -q _joined.zip -d _proj
+          for U in ./update*.zip; do echo "Applying update $U"; unzip -o -q "$U" -d _proj; done
           CFG=$(find _proj -name capacitor.config.json -not -path '*/node_modules/*' | head -n1)
           if [ -z "$CFG" ]; then echo "capacitor.config.json not found in ZIP"; exit 1; fi
           echo "APP_DIR=$(dirname "$CFG")" >> "$GITHUB_ENV"
@@ -34,6 +36,13 @@ jobs:
           npm install
           npx cap add android
           npx cap sync android
+      - name: Apply launcher icon
+        working-directory: ${{ env.APP_DIR }}
+        run: |
+          RES=android/app/src/main/res
+          rm -rf "$RES"/mipmap-anydpi-v26
+          cp -r resources/android/res/* "$RES"/
+          ls "$RES"/mipmap-xxxhdpi
       - name: Add notification permissions
         working-directory: ${{ env.APP_DIR }}
         run: |
