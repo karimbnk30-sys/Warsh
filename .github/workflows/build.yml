@@ -8,11 +8,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Find and unzip project ZIP
+      - name: Join parts and unzip project
         run: |
-          ZIP=$(ls -1 ./*.zip 2>/dev/null | head -n1)
-          if [ -z "$ZIP" ]; then echo "No ZIP found in repository root"; exit 1; fi
-          rm -rf _proj && mkdir _proj && unzip -q "$ZIP" -d _proj
+          shopt -s nullglob
+          PARTS=(./*.zip.[0-9][0-9][0-9])
+          if [ ${#PARTS[@]} -gt 0 ]; then
+            echo "Joining ${#PARTS[@]} parts: ${PARTS[*]}"
+            cat "${PARTS[@]}" > _joined.zip
+          else
+            ZIPS=(./*.zip)
+            if [ ${#ZIPS[@]} -eq 0 ]; then echo "No ZIP or ZIP parts found in repository root"; exit 1; fi
+            cp "${ZIPS[0]}" _joined.zip
+          fi
+          rm -rf _proj && mkdir _proj && unzip -q _joined.zip -d _proj
           CFG=$(find _proj -name capacitor.config.json -not -path '*/node_modules/*' | head -n1)
           if [ -z "$CFG" ]; then echo "capacitor.config.json not found in ZIP"; exit 1; fi
           echo "APP_DIR=$(dirname "$CFG")" >> "$GITHUB_ENV"
