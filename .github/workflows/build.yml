@@ -43,11 +43,12 @@ jobs:
           rm -rf "$RES"/mipmap-anydpi-v26
           cp -r resources/android/res/* "$RES"/
           ls "$RES"/mipmap-xxxhdpi
-      - name: Add notification permissions
+      - name: Add permissions
         working-directory: ${{ env.APP_DIR }}
         run: |
           M=android/app/src/main/AndroidManifest.xml
           grep -q POST_NOTIFICATIONS $M || sed -i 's#</manifest>#<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/></manifest>#' $M
+          grep -q RECORD_AUDIO $M || sed -i 's#</manifest>#<uses-permission android:name="android.permission.RECORD_AUDIO"/></manifest>#' $M
       - name: Build debug APK
         working-directory: ${{ env.APP_DIR }}/android
         run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
